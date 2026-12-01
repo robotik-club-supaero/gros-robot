@@ -3,6 +3,7 @@
 
 // pour le main
 constexpr int PRINT_INTERVAL_MS = 200; //valable pour tous les bouts de code !
+constexpr long ODOM_INTERVAL = 5000.0; // en microsec, toutes les 5 ms ie à 200 Hz
 
 // pour le debug
 constexpr bool DEBUG_CMD_ODRIVE     = true;

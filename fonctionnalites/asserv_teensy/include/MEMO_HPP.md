@@ -56,3 +56,7 @@ Eviter les inclusions circulaires...
 Aucunes constantes dans les .cpp, toutes rassemblées dans constantes.hpp !
 
 Les variables déclarées en `extern` dans mon_fichier.hpp doivent être initialisées dans mon_fichier.cpp. C'est logique, tout ce que gère un service est centralisé par ce service ! UNE SEULE INITIALISATION sinon compilateur pas content =(.
+
+## Règles pour les interruptions 
+Les variables lues dans l'isr ET en dehors, doivent être mises avec le flag volatile. 
+Si on a une variable (même globale au fichier) qui est utilisée dans une isr mais jamais lue ailleurs, pas besoin de mettre en volatile. 

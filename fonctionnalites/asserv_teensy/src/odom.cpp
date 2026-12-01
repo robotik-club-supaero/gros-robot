@@ -10,17 +10,19 @@
 
 // initialisation des variables extern (= partagées) de position
 // Elles sont itinialisées seulement ici !
-float x = 0.0;      // en cm, extern
-float y = 0.0;      // en cm, extern
-float theta = 0.0;  // en degrés, extern
+volatile float x = 0.0;      // en cm, extern
+volatile float y = 0.0;      // en cm, extern
+volatile float theta = 0.0;  // en degrés, extern
 
 // variables globales au fichier, non partagées au reste des programmes
-float distG_tot = 0.0; // en cm, variable globale
-float distD_tot = 0.0; // en cm, variable globale
+volatile float distG_tot = 0.0; // en cm, variable globale
+volatile float distD_tot = 0.0; // en cm, variable globale
 
 long ancienTicksG = 0; // globale
 long ancienTicksD = 0; // globale
 
+IntervalTimer odomTimer; //timer qui fait l'interrupt 
+// il appelle la fonction d'isr à fréquence fixe. 
 
 /*Adapté de : 
 https://www.pjrc.com/teensy/td_libs_Encoder.html
@@ -28,21 +30,14 @@ https://www.pjrc.com/teensy/td_libs_Encoder.html
 Les 2 signals de chaque encodeurs sont connectés à des pins qui ont la capacité d'interrupt car tous les pins DIGITAUX
 de la Teensy 4.1 ont la capacité.
 
-Il est dit dans la doc de ne pas utiliser softwareSerial car ça peut poser problème. pk ? partie Interrupt Latency Requirements
+Il est dit dans la doc de ne pas utiliser softwareSerial car ça peut poser bloquer la boucle et donc ça rate des fronts montants des encodeurs.
 */ 
-
-
 
 Encoder encGauche(encodeur_g_pin1, encodeur_g_pin2);
 Encoder encDroit(encodeur_d_pin1, encodeur_d_pin2);
 
-
-void odom_setup() {
-  // rien à faire
-}
-
-
-void odom_loop() {
+// fonction qui réalise les calculs d'odométrie, est appelée à fréquence fixe par odomTimer. Fonction privée, non partagée au reste des programmes.
+void odom_isr(){
   long ticksG = -encGauche.read();
   long ticksD = encDroit.read();
 
@@ -75,17 +70,33 @@ void odom_loop() {
   while (theta > 180.0)  theta -= 360.0;
   while (theta < -180.0) theta += 360.0;
 
-  if (print_wanted && DEBUG_ODOM) {
-    // Affichage pour debug
-    Serial.print("distG_tot (cm): "); Serial.print(distG_tot);
-    Serial.print("\t distD_tot (cm): "); Serial.print(distD_tot);
-    Serial.print("\t x (cm): "); Serial.print(x);
-    Serial.print("\t y (cm): "); Serial.print(y);
-    Serial.print("\t theta (deg): "); Serial.print(theta);
-    Serial.println();
-  }
-
   // on mets les anciens ticks à ceux courants pour la boucle suivante
   ancienTicksG = ticksG;
   ancienTicksD = ticksD;
+}
+
+void odom_setup(){
+  ancienTicksG = -encGauche.read();
+  ancienTicksD = encDroit.read();
+  odomTimer.begin(odom_isr, ODOM_INTERVAL);
+}
+
+void odom_loop() {
+  if (print_wanted && DEBUG_ODOM) {
+    noInterrupts();
+    float copie_x = x;
+    float copie_y = y;
+    float copie_theta = theta;
+    float copie_distG_tot = distG_tot;
+    float copie_distD_tot = distD_tot;
+    interrupts();
+
+    // Affichage pour debug
+    Serial.print("distG_tot (cm): "); Serial.print(copie_distG_tot);
+    Serial.print("\t distD_tot (cm): "); Serial.print(copie_distD_tot);
+    Serial.print("\t x (cm): "); Serial.print(copie_x);
+    Serial.print("\t y (cm): "); Serial.print(copie_y);
+    Serial.print("\t theta (deg): "); Serial.print(copie_theta);
+    Serial.println();
+  }
 }

@@ -22,11 +22,12 @@ void loop() {
   if (exec_once < 1){
     Serial.print("sending speed 1.0 to motor 0 for 5 seconds...\n");
     cmd_odrive_bf_active(true);
-    send_speed(-10.0,false);
-    // send_speed(-1.0,1);
+    send_speed(80.0,false);
+    send_speed(80.0,true);
     delay(1000);
     send_speed(0.0,false);
-    // send_speed(0.0,1);
+    send_speed(0.0,true);
+    delay(500);
     cmd_odrive_bf_active(false);
     exec_once++;
   }
