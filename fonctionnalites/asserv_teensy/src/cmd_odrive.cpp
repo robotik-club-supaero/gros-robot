@@ -6,6 +6,10 @@
 #include <Arduino.h>
 #include "cmd_odrive.hpp"
 
+// Détails d'implémentation
+#include "debug.hpp"
+#include "constantes.hpp"
+
 
 #include <ODriveUART.h>
 #include <HardwareSerial.h> // Pour communiquer en UART avec l'Odrive
@@ -39,26 +43,26 @@ void cmd_odrive_setup() {
   // ODrive uses 115200 baud
   odrive_serial.begin(115200);
   
-  Serial.println("Waiting for ODrive...");
+  if(print_wanted && DEBUG_CMD_ODRIVE){Serial.println("Waiting for ODrive...");}
   while (odrive.getState() == AXIS_STATE_UNDEFINED) {
     delay(100);
   }
-  Serial.println("found ODrive");
+  if(print_wanted && DEBUG_CMD_ODRIVE){Serial.println("found ODrive");}
 }
 
 
-void cmd_odrive_machine_etats(bool en_marche, bool print_wanted) {
+void cmd_odrive_bf_active(bool en_marche) {
   if (en_marche) {
-    if(print_wanted){Serial.println("Enabling closed loop control...");}  
+    if(print_wanted && DEBUG_CMD_ODRIVE){Serial.println("Enabling closed loop control...");}  
     odrive_serial << "w axis0.requested_state " << AXIS_STATE_CLOSED_LOOP_CONTROL << "\n";
     odrive_serial << "w axis1.requested_state " << AXIS_STATE_CLOSED_LOOP_CONTROL << "\n";
-    if(print_wanted){Serial.println("ODrive in closed loop!");}
+    if(print_wanted && DEBUG_CMD_ODRIVE){Serial.println("ODrive in closed loop!");}
   }
   else {
-    if(print_wanted){Serial.println("Disabling closed loop control...");}  
+    if(print_wanted && DEBUG_CMD_ODRIVE){Serial.println("Disabling closed loop control...");}  
     odrive_serial << "w axis0.requested_state " << AXIS_STATE_IDLE << "\n";
     odrive_serial << "w axis1.requested_state " << AXIS_STATE_IDLE << "\n";
-    if(print_wanted){Serial.println("ODrive in idle!");}
+    if(print_wanted && DEBUG_CMD_ODRIVE){Serial.println("ODrive in idle!");}
   }
 
 }
@@ -66,13 +70,17 @@ void cmd_odrive_machine_etats(bool en_marche, bool print_wanted) {
 // void send_cons(Consigne cons){
 // }
 
-void send_speed(float tour_par_sec, int motor_num){
+void send_speed(float cm_s, bool gauche){
   // Protocole ASCII ODrive v3.6 : "v <axis> <velocity> <torque_ff>\n"
-  if (motor_num == 0){
-    odrive_serial << "v " << motor_num << " " << tour_par_sec << " 0\n";
-  }
-  else {
+  if (gauche){ // moteur gauche
+    float tour_par_sec = cm_s/CM_PAR_TOUR_G;
+    int motor_num = 1;
     odrive_serial << "v " << motor_num << " " << -tour_par_sec << " 0\n";
+  }
+  else { // moteur droit
+    float tour_par_sec = cm_s/CM_PAR_TOUR_D;
+    int motor_num = 0;
+    odrive_serial << "v " << motor_num << " " << tour_par_sec << " 0\n";
   }
   // note : j'ai mis le torque feed-forward à 0, pas besoin de feed-forward car pas de ressenti pilote, demander à Caro B.
 }

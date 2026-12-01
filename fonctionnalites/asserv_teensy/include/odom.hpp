@@ -6,7 +6,7 @@
 // En effet, en arduino, il ne doit y avoir qu'un setup() et un loop() parmi tous les programmes et c'est dans le main.cpp
 
 void odom_setup(void);
-void odom_loop(bool print_wanted);
+void odom_loop();
 
 // Repère de physique classique :
 // x est à l'horizontale, y à la verticale quand on regarde la table pour qu'elle soit plus haute que large. 

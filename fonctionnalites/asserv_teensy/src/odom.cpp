@@ -1,10 +1,12 @@
 #include <Arduino.h>
 #include "odom.hpp"
 
+
 // inclusions privées nécessaires aux détails d'implémentation
 #include <Encoder.h>
 #include "pins.hpp"
 #include "constantes.hpp"
+#include "debug.hpp"
 
 // initialisation des variables extern (= partagées) de position
 // Elles sont itinialisées seulement ici !
@@ -40,7 +42,7 @@ void odom_setup() {
 }
 
 
-void odom_loop(bool print_wanted) {
+void odom_loop() {
   long ticksG = -encGauche.read();
   long ticksD = encDroit.read();
 
@@ -73,7 +75,7 @@ void odom_loop(bool print_wanted) {
   while (theta > 180.0)  theta -= 360.0;
   while (theta < -180.0) theta += 360.0;
 
-  if (print_wanted) {
+  if (print_wanted && DEBUG_ODOM) {
     // Affichage pour debug
     Serial.print("distG_tot (cm): "); Serial.print(distG_tot);
     Serial.print("\t distD_tot (cm): "); Serial.print(distD_tot);

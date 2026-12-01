@@ -160,5 +160,6 @@
   "C_Cpp_Runner.showCompilationTime": false,
   "C_Cpp_Runner.useLinkTimeOptimization": false,
   "C_Cpp_Runner.msvcSecureNoWarnings": false,
-  "problems.visibility": false
+  "problems.visibility": false,
+  "editor.tabSize": 2
 }

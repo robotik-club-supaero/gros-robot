@@ -1,10 +1,10 @@
 #include <Arduino.h>
+#include "debug.hpp"
 #include "odom.hpp"
 #include "constantes.hpp"
 #include "cmd_odrive.hpp"
-#include <elapsedMillis.h>
 
-elapsedMillis printTimer; // pour print quand on le veut.
+int exec_once = 0;
 
 void setup() {
   // Serial to PC -> TODO : à supprimer à terme car inutile
@@ -12,25 +12,22 @@ void setup() {
   Serial.println("Serial Monitor ready!");
   odom_setup();
   cmd_odrive_setup();
-
-
-  Serial.print("sending speed 1.0 to motor 0 for 5 seconds...\n");
-  cmd_odrive_machine_etats(true, true);
-  send_speed(3.0,0);
-  delay(10);
-  send_speed(3.0,1);
-  delay(800);
-  send_speed(0.0,0);
-  send_speed(0.0,1);
-  cmd_odrive_machine_etats(false, true);
 }
 
 void loop() {
-  bool print_wanted = false;
-  if (printTimer >= PRINT_INTERVAL_MS) {
-    print_wanted = true; // on imprime à ce passage de boucle.
-    printTimer = 0; // Reset du timer
+  debug_loop(); 
+  // garder au début de la loop car il change la valeur de print_wanted qu'utilisent les autres fonctions pour savoir si elles doivent print à ce tour de boucle ou non.
+  odom_loop();
+
+  if (exec_once < 1){
+    Serial.print("sending speed 1.0 to motor 0 for 5 seconds...\n");
+    cmd_odrive_bf_active(true);
+    send_speed(-10.0,false);
+    // send_speed(-1.0,1);
+    delay(1000);
+    send_speed(0.0,false);
+    // send_speed(0.0,1);
+    cmd_odrive_bf_active(false);
+    exec_once++;
   }
-  
-  odom_loop(false);
 }

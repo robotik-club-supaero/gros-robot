@@ -34,9 +34,9 @@ extern Mesures mesures;
 // initialisé dans le cpp
 
 void cmd_odrive_setup(void);
-void cmd_odrive_machine_etats(bool en_marche, bool print_wanted);
+void cmd_odrive_bf_active(bool en_marche);
 
 // todo, supprimer de l'interface publique
-void send_speed(float tour_par_sec, int motor_num);
+void send_speed(float cm_s, bool gauche); // mettre à vrai pour commander le moteur gauche, à faux pour commander le moteur droit 
 
 #endif
