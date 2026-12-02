@@ -1,7 +1,6 @@
 #include <Arduino.h>
 #include "debug.hpp"
 #include "odom.hpp"
-#include "constantes.hpp"
 #include "cmd_odrive.hpp"
 
 int exec_once = 0;
@@ -22,9 +21,9 @@ void loop() {
   if (exec_once < 1){
     Serial.print("sending speed 1.0 to motor 0 for 5 seconds...\n");
     cmd_odrive_bf_active(true);
-    send_speed(80.0,false);
-    send_speed(80.0,true);
-    delay(1000);
+    send_speed(30.0,false);
+    send_speed(-30.0,true);
+    delay(500);
     send_speed(0.0,false);
     send_speed(0.0,true);
     delay(500);

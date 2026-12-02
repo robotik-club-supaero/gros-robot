@@ -17,9 +17,13 @@ volatile float theta = 0.0;  // en degrés, extern
 // variables globales au fichier, non partagées au reste des programmes
 volatile float distG_tot = 0.0; // en cm, variable globale
 volatile float distD_tot = 0.0; // en cm, variable globale
+volatile int nb_isr = 0; //
 
 long ancienTicksG = 0; // globale
 long ancienTicksD = 0; // globale
+
+long last_print_time = 0.0; // pour pouvoir compter le nombre d'isr par seconde dans la odom_loop et vérifier qu'elles se sont bien toutes faites
+// en réalité on calcule le nombre d'isr depuis le dernier print
 
 IntervalTimer odomTimer; //timer qui fait l'interrupt 
 // il appelle la fonction d'isr à fréquence fixe. 
@@ -73,12 +77,15 @@ void odom_isr(){
   // on mets les anciens ticks à ceux courants pour la boucle suivante
   ancienTicksG = ticksG;
   ancienTicksD = ticksD;
+  
+  nb_isr++; // pour compter le nombre d'isr qui passent vraiment 
 }
 
 void odom_setup(){
   ancienTicksG = -encGauche.read();
   ancienTicksD = encDroit.read();
-  odomTimer.begin(odom_isr, ODOM_INTERVAL);
+  last_print_time=millis();
+  odomTimer.begin(odom_isr, ODOM_INTERVAL_MICROS);
 }
 
 void odom_loop() {
@@ -89,14 +96,19 @@ void odom_loop() {
     float copie_theta = theta;
     float copie_distG_tot = distG_tot;
     float copie_distD_tot = distD_tot;
+    int copie_nb_isr = nb_isr;
+    nb_isr = 0;
     interrupts();
 
+    float nb_isr_moy =  (float) copie_nb_isr * 1000 / (millis() - last_print_time);
+    last_print_time=millis();
     // Affichage pour debug
     Serial.print("distG_tot (cm): "); Serial.print(copie_distG_tot);
     Serial.print("\t distD_tot (cm): "); Serial.print(copie_distD_tot);
     Serial.print("\t x (cm): "); Serial.print(copie_x);
     Serial.print("\t y (cm): "); Serial.print(copie_y);
     Serial.print("\t theta (deg): "); Serial.print(copie_theta);
+    Serial.print("\t nb_isr_moy : "); Serial.print(nb_isr_moy); // en réalité on calcule le nombre d'isr depuis le dernier print
     Serial.println();
   }
 }
