@@ -13,6 +13,9 @@ void odom_loop(void);
 extern volatile float x; // (en cm) variable globale, initialisée dans odom.hpp
 extern volatile float y; // (en cm) variable globale, initialisée dans odom.hpp
 extern volatile float theta; // (en degres) variable globale, initialisée dans odom.hpp
+extern volatile float x_point; // (en cm/s) variable globale, initialisée dans odom.hpp
+extern volatile float y_point; // (en cm/s) variable globale, initialisée dans odom.hpp
+extern volatile float theta_point; // (en degres/s) variable globale, initialisée dans odom.hpp
 
 // Ces variables sont updatées lors de l'interruption qui permet de faire les calculs de l'odom donc elles sont volatiles
 // Pour lire les variables volatiles, faire une copie locale protégée par noInterrupts() et interrupts() 

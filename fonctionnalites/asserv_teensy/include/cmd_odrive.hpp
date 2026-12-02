@@ -37,6 +37,6 @@ void cmd_odrive_setup(void);
 void cmd_odrive_bf_active(bool en_marche);
 
 // todo, supprimer de l'interface publique
-void send_speed(float cm_s, bool gauche); // mettre à vrai pour commander le moteur gauche, à faux pour commander le moteur droit 
+void send_speed(float cm_s_gauche, float cm_s_droite);
 
 #endif

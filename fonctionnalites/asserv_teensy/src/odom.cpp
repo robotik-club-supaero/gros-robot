@@ -13,6 +13,9 @@
 volatile float x = 0.0;      // en cm, extern
 volatile float y = 0.0;      // en cm, extern
 volatile float theta = 0.0;  // en degrés, extern
+volatile float x_point = 0.0; // en cm/s, extern
+volatile float y_point = 0.0; // en cm/s, extern
+volatile float theta_point = 0.0; // en cm/s, extern
 
 // variables globales au fichier, non partagées au reste des programmes
 volatile float distG_tot = 0.0; // en cm, variable globale
@@ -60,15 +63,22 @@ void odom_isr(){
   // Calcul du déplacement linéaire et angulaire sur l'élément de parcours dl
   float deltaDistance = (distD + distG) / 2.0;
   float deltaTheta = RAD_VERS_DEG * (distD - distG) / ENTRAXE_CM;
-
+  float dx = deltaDistance * cos(theta*DEG_VERS_RAD);
+  float dy = deltaDistance * sin(theta*DEG_VERS_RAD);
+  
   // Mise à jour de la position.
   // Hypothèse sous jacente : 
   // On suppose que pendant un très court instant, le robot avance tout droit selon son orientation actuelle (theta),
   // puis tourne sur lui-même de deltaTheta. D'où le fait qu'on fasse les calculs avec l'ancien theta. 
   
-  x     += deltaDistance * cos(theta*DEG_VERS_RAD);
-  y     += deltaDistance * sin(theta*DEG_VERS_RAD);
+  x     += dx;
+  y     += dy;
   theta += deltaTheta;
+  
+  x_point = dx * 1000000 / ODOM_INTERVAL_MICROS;
+  y_point = dy * 1000000 / ODOM_INTERVAL_MICROS;
+  theta_point = deltaTheta * ODOM_INTERVAL_MICROS;
+
 
   // Optionnel : garder theta entre -180 et +180
   while (theta > 180.0)  theta -= 360.0;
@@ -94,6 +104,9 @@ void odom_loop() {
     float copie_x = x;
     float copie_y = y;
     float copie_theta = theta;
+    float copie_x_point = x_point;
+    float copie_y_point = y_point;
+    float copie_theta_point = theta_point;
     float copie_distG_tot = distG_tot;
     float copie_distD_tot = distD_tot;
     int copie_nb_isr = nb_isr;
@@ -103,12 +116,15 @@ void odom_loop() {
     float nb_isr_moy =  (float) copie_nb_isr * 1000 / (millis() - last_print_time);
     last_print_time=millis();
     // Affichage pour debug
-    Serial.print("distG_tot (cm): "); Serial.print(copie_distG_tot);
-    Serial.print("\t distD_tot (cm): "); Serial.print(copie_distD_tot);
-    Serial.print("\t x (cm): "); Serial.print(copie_x);
-    Serial.print("\t y (cm): "); Serial.print(copie_y);
-    Serial.print("\t theta (deg): "); Serial.print(copie_theta);
-    Serial.print("\t nb_isr_moy : "); Serial.print(nb_isr_moy); // en réalité on calcule le nombre d'isr depuis le dernier print
+    // Serial.print("distG_tot: "); Serial.print(copie_distG_tot);
+    // Serial.print("|distD_tot: "); Serial.print(copie_distD_tot);
+    Serial.print("\t x: "); Serial.print(copie_x);
+    Serial.print("\t y: "); Serial.print(copie_y);
+    Serial.print("\t theta: "); Serial.print(copie_theta);
+    Serial.print("\t x_point: "); Serial.print(copie_x_point);
+    Serial.print("\t y_point: "); Serial.print(copie_y_point);
+    Serial.print("\t theta_point: "); Serial.print(copie_theta_point);
+    Serial.print("|nb_isr_moy: "); Serial.print(nb_isr_moy); // en réalité on calcule le nombre d'isr depuis le dernier print
     Serial.println();
   }
 }

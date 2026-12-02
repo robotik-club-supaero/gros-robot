@@ -2,7 +2,7 @@
 #define CONSTANTES_HPP
 
 // pour le main
-constexpr int PRINT_INTERVAL_MS = 1000; //valable pour tous les bouts de code !
+constexpr int PRINT_INTERVAL_MS = 200; //valable pour tous les bouts de code !
 constexpr long ODOM_INTERVAL_MICROS = 2000.0; // en microsec, toutes les 2 ms ie à 500 Hz
 
 // pour le debug
@@ -20,8 +20,9 @@ constexpr float TICKS_PAR_CM = 514.9039070749735;   // Formule : résolution enc
 constexpr float ENTRAXE_CM   = 11.35;  // Distance entre les 2 roues codeuses (en cm)
 constexpr float RATIO_G_D    = 1.0020293330873535;    // A ajuster, permet de prendre en compte qu'une roue soit un tout petit peu plus grande qu'une autre
 
-// pour cmd_odrive
-constexpr float CM_PAR_TOUR_G = M_PI*5.45; // cm parcourus pour 1 tour de la roue de propulsion gauche
-constexpr float CM_PAR_TOUR_D = M_PI*5.45; // cm parcourus pour 1 tour de la roue de propulsion droite
+// pour cmd_odrive, à régler en envoyant une vitesse donnée, et regarder que le x_point correspond bien. 
+// si trop lent, diminuer le diamètre, sinon augmenter
+constexpr float CM_PAR_TOUR_G = M_PI*5.5; // cm parcourus pour 1 tour de la roue de propulsion gauche
+constexpr float CM_PAR_TOUR_D = M_PI*5.5; // cm parcourus pour 1 tour de la roue de propulsion droite
 
 #endif
