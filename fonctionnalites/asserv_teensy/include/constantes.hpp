@@ -2,12 +2,14 @@
 #define CONSTANTES_HPP
 
 // pour le main
-constexpr int PRINT_INTERVAL_MS = 200; //valable pour tous les bouts de code !
-constexpr long ODOM_INTERVAL_MICROS = 2000.0; // en microsec, toutes les 2 ms ie à 500 Hz
+constexpr int PRINT_INTERVAL_MS = 100; //valable pour tous les bouts de code !
 
+constexpr long INTERRUPT_INTERVAL_MICROS = 2000.0; // en microsec, toutes les 2 ms ie à 500 Hz
+constexpr int PID_TOUS_LES_COMBIEN_D_ISR = 5; // donc fréquence de 100Hz pour le PID. 
 // pour le debug
-constexpr bool DEBUG_CMD_ODRIVE     = true;
-constexpr bool DEBUG_ODOM           = true;
+constexpr bool DEBUG_CMD_ODRIVE     = false;
+constexpr bool DEBUG_ODOM           = false;
+constexpr bool DEBUG_RAMPE          = true;
 
 
 // Utilitaires
