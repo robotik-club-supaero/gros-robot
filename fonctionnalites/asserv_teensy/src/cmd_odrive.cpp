@@ -9,10 +9,12 @@
 // Détails d'implémentation
 #include "debug.hpp"
 #include "constantes.hpp"
+#include "asserv.hpp"
 
 
 #include <ODriveUART.h>
 #include <HardwareSerial.h> // Pour communiquer en UART avec l'Odrive
+#include <elapsedMillis.h> //caché car détail d'implémentation
 
 // Les 2 lignes qui suivent sont issues de l'exemple de la librairie.
 // Elles permettent d'écrire les commandes à envoyer à la odrve facilement et en une seule ligne.
@@ -38,6 +40,7 @@ Mesures mesures = {0,0,0,0,0,0,0};
 
 // Toutes les variables définies en dehors de ces deux structures ne seront donc pas communiquées au gros robot
 // Elles sont internes à l'asservissement dans la teensy.
+elapsedMillis odriveSendTimer; // Caché dans le .cpp
 
 void cmd_odrive_setup() {
   // ODrive uses 115200 baud
@@ -67,8 +70,6 @@ void cmd_odrive_bf_active(bool en_marche) {
 
 }
 
-// void send_cons(Consigne cons){
-// }
 
 void send_speed(float cm_s_gauche, float cm_s_droite){
   // Protocole ASCII ODrive v3.6 : "v <axis> <velocity> <torque_ff>\n"
@@ -84,4 +85,11 @@ void send_speed(float cm_s_gauche, float cm_s_droite){
   odrive_serial << "v " << motor_num_droite << " " << tour_par_sec_droite << " 0\n";
 
   // note : j'ai mis le torque feed-forward à 0, pas besoin de feed-forward car pas de ressenti pilote, demander à Caro B.
+}
+
+void cmd_odrive_loop(){
+  if (odriveSendTimer >= ODRIVE_SEND_INTERVAL_MS) {
+    odriveSendTimer = 0; // reset timer
+    send_speed(v_commande_odrive_g,v_commande_odrive_d);
+  }
 }

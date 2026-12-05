@@ -35,7 +35,7 @@ extern Mesures mesures;
 
 void cmd_odrive_setup(void);
 void cmd_odrive_bf_active(bool en_marche);
-
+void cmd_odrive_loop(void);
 // todo, supprimer de l'interface publique
 void send_speed(float cm_s_gauche, float cm_s_droite);
 

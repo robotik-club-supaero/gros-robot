@@ -18,6 +18,14 @@ volatile float x_point = 0.0; // en cm/s, extern
 volatile float y_point = 0.0; // en cm/s, extern
 volatile float theta_point = 0.0; // en cm/s, extern
 
+volatile float d_restante_th = 0.0; // extern, la distance théoriquement encore à parcourir sur la rampe actuelle (monde parfait, robot sans erreur)
+volatile float d_parcouru_reel_ligne = 0.0; //extern 
+
+volatile float angle_restant_th = 0.0; //extern
+
+volatile float v_commande_odrive_d = 0.0;
+volatile float v_commande_odrive_g = 0.0;
+
 // ==============================================================================================================
 // variables globales au fichier, non partagées au reste des programmes
 // ces variables sont donc non externes
@@ -29,10 +37,10 @@ volatile float distD_tot = 0.0; // en cm
 long ancienTicksG = 0;
 long ancienTicksD = 0;
 
-// Pour fonctionnalité : rampes
-volatile float d_restante_th = 0.0; // la distance théoriquement encore à parcourir sur la rampe actuelle (monde parfait, robot sans erreur)
-volatile float v_actuelle_th = 0.0; // la vitesse théorique à laquelle on voudrait être en ce moment au vu de la rampe. 
 
+volatile float v_actuelle_th = 0.0; // interne en cm/s la vitesse théorique à laquelle on voudrait être en ce moment au vu de la rampe. 
+volatile float v_reelle_ligne = 0.0; // interne
+volatile float v_angle_actuelle_th = 0.0; // interne, en deg/s
 
 // pour compter le nombre d'isr par seconde dans la asserv_loop et vérifier qu'elles se sont bien toutes faites
 // en réalité on calcule le nombre d'isr depuis le dernier print
@@ -65,7 +73,7 @@ void odom_isr(){
   long deltaTicksG = ticksG - ancienTicksG; 
   long deltaTicksD = ticksD - ancienTicksD;
 
-  // Conversion en millimètres parcourus sur l'élément de parcours dl
+  // Conversion en centimètres parcourus sur l'élément de parcours dl
   float distG = (float)deltaTicksG / TICKS_PAR_CM;
   float distD = ((float)deltaTicksD * RATIO_G_D) / TICKS_PAR_CM;
   
@@ -87,10 +95,12 @@ void odom_isr(){
   x     += dx;
   y     += dy;
   theta += deltaTheta;
+  d_parcouru_reel_ligne += deltaDistance;
+  v_reelle_ligne += deltaDistance * 1000000.0 / INTERRUPT_INTERVAL_MICROS;
   
-  x_point = dx * 1000000 / INTERRUPT_INTERVAL_MICROS;
-  y_point = dy * 1000000 / INTERRUPT_INTERVAL_MICROS;
-  theta_point = deltaTheta * 1000000 / INTERRUPT_INTERVAL_MICROS;
+  x_point = dx * 1000000.0 / INTERRUPT_INTERVAL_MICROS;
+  y_point = dy * 1000000.0 / INTERRUPT_INTERVAL_MICROS;
+  theta_point = deltaTheta * 1000000.0 / INTERRUPT_INTERVAL_MICROS;
 
   // pour garder theta entre -180 et +180
   while (theta > 180.0)  theta -= 360.0;
@@ -102,18 +112,19 @@ void odom_isr(){
 }
 
 // regarder la doc pour comprendre les formules
+// tout est commandé en cm/s et cm/s², même les rampes angulaires. la conversion est effectuée par json.cpp
 void rampe_isr(){
-  float d_stop = v_actuelle_th*v_actuelle_th / (2 * a_cons); // pour s'arrêter à 0 depuis vitesse v_actuelle_th
-  float d_transition = (v_actuelle_th * v_actuelle_th - v_cons*v_cons)/ (2 * a_cons); // pour passer de la vitesse actuelle théorique à une nouvelle de consigne (inférieure)
-  float delta_v_boucle_actuelle = a_cons * INTERRUPT_INTERVAL_MICROS/1000000.0; // on convertis en secondes. 
+  float d_stop = v_actuelle_th*v_actuelle_th / (2 * cons.accel); // pour s'arrêter à 0 depuis vitesse v_actuelle_th
+  float d_transition = (v_actuelle_th * v_actuelle_th - cons.vit*cons.vit)/ (2 * cons.accel); // pour passer de la vitesse actuelle théorique à une nouvelle de consigne (inférieure)
+  float delta_v_boucle_actuelle = cons.accel * INTERRUPT_INTERVAL_MICROS/1000000.0; // on convertis en secondes. 
 
   d_restante_th = d_restante_th - v_actuelle_th * INTERRUPT_INTERVAL_MICROS/1000000.0;
-  // cas A : accélération normale (départ ou accélération vers a_cons)
-  if ((v_actuelle_th<v_cons)&&(d_restante_th > d_stop)){
-    v_actuelle_th = min(v_actuelle_th + delta_v_boucle_actuelle, v_cons);
+  // cas A : accélération normale (départ ou accélération vers cons.accel)
+  if ((v_actuelle_th<cons.vit)&&(d_restante_th > d_stop)){
+    v_actuelle_th = min(v_actuelle_th + delta_v_boucle_actuelle, cons.vit);
   }
   // cas B : vitesse de croisière (palier constant)
-  else if ((v_actuelle_th == v_cons)&&(d_restante_th > d_stop)){
+  else if ((v_actuelle_th == cons.vit)&&(d_restante_th > d_stop)){
     // on fait rien !
   }
   // cas C : décélération finale
@@ -121,27 +132,52 @@ void rampe_isr(){
     v_actuelle_th = max(v_actuelle_th - delta_v_boucle_actuelle, 0.0);
     
     
-    // autre formule :  sqrt(2 * a_cons * d_restante_th);
+    // autre formule :  sqrt(2 * cons.accel * d_restante_th);
     // l'autre formule proposée en commentaire est aussi valable mais plus compliquée à comprendre car il faut faire les calculs physiques. 
     // je préfère celle du haut car elle évite aussi d'avoir une racine d'un négatif si on dépasse l'objectif et qu'on se 
     // retrouve avec une d_restante_th négative. 
     
   }
   // cas particulier : sur-régime, réduction de vitesse en cours de route
-  // sous cas C1 : trop tard pour atteindre le nouveau v_cons -> on s'arrête à l'accel max -> cf cas C
+  // sous cas C1 : trop tard pour atteindre le nouveau cons.vit -> on s'arrête à l'accel max -> cf cas C
 
-  // sous cas C2 : on a le temps de ralentir vers le nouveau v_cons
+  // sous cas C2 : on a le temps de ralentir vers le nouveau cons.vit
   else if (d_restante_th > d_transition + d_stop){
-    v_actuelle_th = max(v_actuelle_th - delta_v_boucle_actuelle, v_cons);
+    v_actuelle_th = max(v_actuelle_th - delta_v_boucle_actuelle, cons.vit);
     // une fois la vitesse de croisière atteinte, on repassera dans le cas B. 
   }
 };
+
+
+float pid_dist_isr(){
+  float erreur = (cons.dist - d_restante_th) - d_parcouru_reel_ligne;
+  // pour le dérivateur, au lieu de dériver l'erreur, on prend l'erreur en vitesse ce qui est pareil physiquement
+  // Mais c'est mieux de prendre l'erreur en vitesse cf documentation
+  float erreur_en_vitesse = v_actuelle_th - v_reelle_ligne;
+
+  return KP_DIST * erreur + KD_DIST * erreur_en_vitesse;
+}
+
+float pid_angle_isr(){
+  float erreur_angle = (cons.angle - angle_restant_th) - theta;
+  // on convertit theta et theta_point qui sont en deg et deg/s en cm et cm/s
+  float erreur_angle_cm = erreur_angle * DEG_VERS_RAD * ENTRAXE_ROUES_MOTRICE_CM/2.0;
+  float erreur_angle_en_cm_s =  v_actuelle_th - theta_point * DEG_VERS_RAD * ENTRAXE_ROUES_MOTRICE_CM/2.0; 
+  
+  return KP_ANGLE * erreur_angle_cm + KD_ANGLE * erreur_angle_en_cm_s;
+}
 
 void isr(){
   // à l'intérieur de cette boucle, le temps est figé. 
   // Pas besoin de mettre noInterrupts() et interrupts() pour lire des variables (même globales) ici car le temps est figé et personne ne peut nous interrompre. 
   odom_isr();
   rampe_isr();
+  if (nb_isr % PID_TOUS_LES_COMBIEN_D_ISR == 0){
+    float v_correction_angle = pid_angle_isr();
+    float v_correction_dist = pid_dist_isr();
+    v_commande_odrive_g = v_actuelle_th + v_correction_dist - v_correction_angle;
+    v_commande_odrive_d = v_actuelle_th + v_correction_dist + v_correction_angle;
+  }
   nb_isr++; // pour compter le nombre d'isr qui passent vraiment 
 }
 
@@ -171,6 +207,10 @@ void asserv_loop() {
     float copie_distD_tot = distD_tot;
     float copie_d_restante_th = d_restante_th;
     float copie_v_actuelle_th = v_actuelle_th;
+
+    float copie_v_commande_odrive_g = v_commande_odrive_g;
+    float copie_v_commande_odrive_d = v_commande_odrive_d;
+
     int copie_nb_isr = nb_isr;
     nb_isr = 0;
     interrupts();
@@ -186,14 +226,17 @@ void asserv_loop() {
       Serial.print("\t theta: "); Serial.print(copie_theta);
       Serial.print("\t x_point: "); Serial.print(copie_x_point);
       Serial.print("\t y_point: "); Serial.print(copie_y_point);
-      Serial.print("\t theta_point: "); Serial.print(copie_theta_point);
+      Serial.println("\t theta_point: "); Serial.print(copie_theta_point);
     }
     if (DEBUG_RAMPE){
+      Serial.print("\t v_cmd_odrive_g: "); Serial.print(copie_v_commande_odrive_g);
+      Serial.print("\t v_cmd_odrive_d: "); Serial.print(copie_v_commande_odrive_d);
       Serial.print("\t d_restante_th: "); Serial.print(copie_d_restante_th);
-      Serial.print("\t d_cons: "); Serial.print(d_cons);
+      Serial.print("\t cons.dist: "); Serial.print(cons.dist);
       Serial.print("\t v_actuelle_th: "); Serial.print(copie_v_actuelle_th);
-      Serial.print("\t v_cons: "); Serial.print(v_cons);
-      Serial.print("\t a_cons: "); Serial.print(a_cons);
+      Serial.print("\t cons.vit: "); Serial.print(cons.vit);
+      Serial.print("\t cons.accel: "); Serial.print(cons.accel);
+      
     }
     
     Serial.print("|nb_isr_moy: "); Serial.print(nb_isr_moy); // en réalité on calcule le nombre d'isr depuis le dernier print

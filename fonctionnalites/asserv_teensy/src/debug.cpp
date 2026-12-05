@@ -6,7 +6,7 @@
 
 bool print_wanted = false; // on initialise print_wanted seulement ici.
 
-static elapsedMillis printTimer; // Caché dans le .cpp
+elapsedMillis printTimer; // Caché dans le .cpp
 
 void debug_loop() {
   print_wanted = false; // on ne veut plus print jusqu'au prochain interval

@@ -3,14 +3,14 @@
 
 // pour le main
 constexpr int PRINT_INTERVAL_MS = 100; //valable pour tous les bouts de code !
-
-constexpr long INTERRUPT_INTERVAL_MICROS = 2000.0; // en microsec, toutes les 2 ms ie à 500 Hz
+constexpr int ODRIVE_SEND_INTERVAL_MS = 200;
+constexpr float INTERRUPT_INTERVAL_MICROS = 2000.0; // en microsec, toutes les 2 ms ie à 500 Hz
 constexpr int PID_TOUS_LES_COMBIEN_D_ISR = 5; // donc fréquence de 100Hz pour le PID. 
+
 // pour le debug
 constexpr bool DEBUG_CMD_ODRIVE     = false;
-constexpr bool DEBUG_ODOM           = false;
-constexpr bool DEBUG_RAMPE          = true;
-
+constexpr bool DEBUG_ODOM           = true;
+constexpr bool DEBUG_RAMPE          = false;
 
 // Utilitaires
 constexpr float DEG_VERS_RAD = M_PI / 180.0;
@@ -26,5 +26,14 @@ constexpr float RATIO_G_D    = 1.0020293330873535;    // A ajuster, permet de pr
 // si trop lent, diminuer le diamètre, sinon augmenter
 constexpr float CM_PAR_TOUR_G = M_PI*5.5; // cm parcourus pour 1 tour de la roue de propulsion gauche
 constexpr float CM_PAR_TOUR_D = M_PI*5.5; // cm parcourus pour 1 tour de la roue de propulsion droite
+constexpr float ENTRAXE_ROUES_MOTRICE_CM = 16.0;// todo : à régler
+
+// Constantes du PD distance
+constexpr float KP_DIST = 0.0;
+constexpr float KD_DIST = 0.0;
+
+// Constantes du PD angle
+constexpr float KP_ANGLE = 0.0;
+constexpr float KD_ANGLE = 0.0;
 
 #endif

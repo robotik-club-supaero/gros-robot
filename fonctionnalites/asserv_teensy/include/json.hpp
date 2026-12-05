@@ -1,16 +1,25 @@
 #ifndef JSON_HPP
 #define JSON_HPP
 
-// son seul objectif est d'updater les variables globales d_cons, v_cons, a_cons quand il reçoit un json. 
+// son seul objectif est d'updater les variables globales de consigne (cons) quand il reçoit un json. 
 
-// variables globales partagées avec tous les fichiers.
-// initialisées dans le json.cpp selon ce que reçoit la liaison json (ici fausse liaison pour simplifier).
+struct Command {
+  bool line;
+  float angle;  // en deg/s
+  float dist;   // en cm
+  float vit;    // en cm/s
+  float accel;  // en cm/s²
+};
+
+// variable globale partagée avec tous les fichiers.
+// initialisée dans le json.cpp selon ce que reçoit la liaison json (ici fausse liaison pour simplifier).
 // volatile car lues dans l'isr. 
-volatile extern float d_cons; // en cm
-volatile extern float v_cons; // en cm/s
-volatile extern float a_cons; // en cm/s²
+
+// on commande seulement en cm/s et cm/s² pour la vitesse et accélération pour avoir qu'un générateur de rampe générique
+// c'est quand on reçoit la rampe dans le json qu'on convertis les deg/s en cm/s et idem accel. 
+volatile extern Command cons;
 
 // remplit les variables globales avec ce qu'a donné le json. 
-void receive_json_fake(float dist, float vit, float accel);
+void receive_json_fake(bool line,float angle_deg,float dist_cm,float vit_cm_s_ou_deg_s,float accel_cm_s2_ou_deg_s2);
 
 #endif
