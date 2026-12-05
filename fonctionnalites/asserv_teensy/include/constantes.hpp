@@ -29,11 +29,11 @@ constexpr float CM_PAR_TOUR_D = M_PI*5.5; // cm parcourus pour 1 tour de la roue
 constexpr float ENTRAXE_ROUES_MOTRICE_CM = 16.0;// todo : à régler
 
 // Constantes du PD distance
-constexpr float KP_DIST = 0.0;
-constexpr float KD_DIST = 0.0;
+constexpr float KP_DIST = 3.0;
+constexpr float KD_DIST = 0.00;
 
 // Constantes du PD angle
-constexpr float KP_ANGLE = 0.0;
-constexpr float KD_ANGLE = 0.0;
+constexpr float KP_ANGLE = 10.0;
+constexpr float KD_ANGLE = 0.01;
 
 #endif

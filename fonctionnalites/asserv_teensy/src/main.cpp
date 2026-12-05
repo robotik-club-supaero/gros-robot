@@ -31,12 +31,11 @@ void loop() {
   if (exec_once == 0){
     Serial.print("sending speed 1.0 to motor 0 for 5 seconds...\n");
     cmd_odrive_bf_active(true);
-    receive_json_fake(true,0.0,20.0,20.0,40.0);
+    receive_json_fake(true, true,0.0,150.0,100.0,30.0);
     time_started=millis();
     exec_once++;
   }
-  if ((exec_once == 1)&&(millis() - time_started > 1000)){
-    receive_json_fake(true,0,0.0,0.1,0.1);
+  if ((exec_once == 1)&&(millis() - time_started > 5000)){
     cmd_odrive_bf_active(false);
     exec_once++;
   }

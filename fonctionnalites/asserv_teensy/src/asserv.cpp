@@ -114,8 +114,18 @@ void odom_isr(){
 // regarder la doc pour comprendre les formules
 // tout est commandé en cm/s et cm/s², même les rampes angulaires. la conversion est effectuée par json.cpp
 void rampe_isr(){
-  float d_stop = v_actuelle_th*v_actuelle_th / (2 * cons.accel); // pour s'arrêter à 0 depuis vitesse v_actuelle_th
-  float d_transition = (v_actuelle_th * v_actuelle_th - cons.vit*cons.vit)/ (2 * cons.accel); // pour passer de la vitesse actuelle théorique à une nouvelle de consigne (inférieure)
+  float d_stop; // pour s'arrêter à 0 depuis vitesse v_actuelle_th
+  float d_transition; // pour passer de la vitesse actuelle théorique à une nouvelle de consigne (inférieure)
+  if (cons.accel != 0){ // pour éviter de diviser par 0
+    d_stop = v_actuelle_th*v_actuelle_th / (2 * cons.accel);
+    d_transition = (v_actuelle_th * v_actuelle_th - cons.vit*cons.vit)/ (2 * cons.accel); 
+  }
+  else{
+    d_stop = 0.0; // valeurs arbitraires mais bon normalement c'est pas censé arriver. 
+    d_transition = 0.0;
+  }
+  
+   
   float delta_v_boucle_actuelle = cons.accel * INTERRUPT_INTERVAL_MICROS/1000000.0; // on convertis en secondes. 
 
   d_restante_th = d_restante_th - v_actuelle_th * INTERRUPT_INTERVAL_MICROS/1000000.0;

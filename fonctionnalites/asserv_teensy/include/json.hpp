@@ -4,11 +4,12 @@
 // son seul objectif est d'updater les variables globales de consigne (cons) quand il reçoit un json. 
 
 struct Command {
+  bool avancer;       // pour que line fasse avancer ou reculer le robot, en angle, avancer = tourner dans le sens trigo
   bool line;
-  float angle;  // en deg/s
-  float dist;   // en cm
-  float vit;    // en cm/s
-  float accel;  // en cm/s²
+  float angle;        // en deg/s
+  float dist;         // en cm
+  float vit;          // en cm/s
+  float accel;        // en cm/s²
 };
 
 // variable globale partagée avec tous les fichiers.
@@ -20,6 +21,6 @@ struct Command {
 volatile extern Command cons;
 
 // remplit les variables globales avec ce qu'a donné le json. 
-void receive_json_fake(bool line,float angle_deg,float dist_cm,float vit_cm_s_ou_deg_s,float accel_cm_s2_ou_deg_s2);
+void receive_json_fake(bool avancer, bool line,float angle_deg,float dist_cm,float vit_cm_s_ou_deg_s,float accel_cm_s2_ou_deg_s2);
 
 #endif

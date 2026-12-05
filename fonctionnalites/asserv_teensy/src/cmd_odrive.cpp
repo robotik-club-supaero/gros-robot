@@ -10,6 +10,7 @@
 #include "debug.hpp"
 #include "constantes.hpp"
 #include "asserv.hpp"
+#include "json.hpp"
 
 
 #include <ODriveUART.h>
@@ -33,10 +34,6 @@ HardwareSerial& odrive_serial = Serial1;
 
 // ODrive object
 ODriveUART odrive(odrive_serial);
-
-// Variable globale partagée initialisée une seule fois ici
-Consigne consigne = {0,0,0,0,0,0};
-Mesures mesures = {0,0,0,0,0,0,0};
 
 // Toutes les variables définies en dehors de ces deux structures ne seront donc pas communiquées au gros robot
 // Elles sont internes à l'asservissement dans la teensy.
@@ -76,11 +73,17 @@ void send_speed(float cm_s_gauche, float cm_s_droite){
   
   // moteur gauche
   float tour_par_sec_gauche = cm_s_gauche/CM_PAR_TOUR_G;
+  if (not (cons.avancer)){
+    tour_par_sec_gauche = - tour_par_sec_gauche; // on inverse le sens de rotation des roues si on veut reculer, ou tourner dans le sens anti-trigo. 
+  }
   int motor_num_gauche = 1;
   odrive_serial << "v " << motor_num_gauche << " " << -tour_par_sec_gauche << " 0\n";
   
   // moteur droit
   float tour_par_sec_droite = cm_s_droite/CM_PAR_TOUR_D;
+  if (not (cons.avancer)){
+    tour_par_sec_droite = - tour_par_sec_droite; // on inverse le sens de rotation des roues si on veut reculer, ou tourner dans le sens anti-trigo. 
+  }
   int motor_num_droite = 0;
   odrive_serial << "v " << motor_num_droite << " " << tour_par_sec_droite << " 0\n";
 
